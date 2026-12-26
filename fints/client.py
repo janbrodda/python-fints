@@ -1876,7 +1876,7 @@ class FinTS3PinTanClient(FinTS3Client):
                     # which the bank had not done yet if it was polled: the
                     # polled match is confirmed with the execution of the
                     # checked order below
-                    if (vop_result.result and not vop_result.is_match) or (
+                    if (not vop_result.is_match and (vop_result.result or polled)) or (
                         not polled
                         and '3945' in [res.code for res in response.responses(tan_seg)]
                     ):

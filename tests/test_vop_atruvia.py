@@ -140,3 +140,35 @@ def test_atruvia_not_applicable(mocker):
     assert [[seg.header.type for seg in segments] for segments in sent] == [
         ['HKVPP', 'HKCCS', 'HKTAN'], ['HKVPP'],
     ]
+
+
+def test_atruvia_polled_without_result(mocker):
+    """A polled answer without any result of the check does not execute the order"""
+    client = FinTS3PinTanClient(
+        '12345678', 'test1', '1234', 'https://fints.example.com/',
+        product_id='TEST-123', product_version='1.2.3',
+    )
+    answers = [CHECK_PENDING, b"HIRMG:2:2+0010::OK.'HIVPP:4:1:3+@6@VOP-ID'"]
+    sent = []
+
+    def send(*segments):
+        for number, segment in enumerate(segments, 3):
+            segment.header.number = number
+        sent.append(segments)
+        return FinTSInstituteMessage(None, answers.pop(0))
+
+    dialog = mocker.MagicMock()
+    dialog.__enter__.return_value = dialog
+    dialog.send.side_effect = send
+    mocker.patch.object(client, '_get_dialog', return_value=dialog)
+    mocker.patch.object(client, '_find_vop_format_for_segment',
+                        return_value='urn:iso:std:iso:20022:tech:xsd:pain.002.001.10')
+    mocker.patch.object(client, '_need_twostep_tan_for_segment', return_value=True)
+    mocker.patch.object(client, '_get_tan_segment',
+                        side_effect=lambda *args: HKTAN6(tan_process='4', segment_type='HKCCS'))
+    mocker.patch('fints.client.time.sleep')
+
+    response = client._send_pay_with_possible_retry(dialog, HKCCS1(), client._continue_sepa_transfer)
+
+    assert isinstance(response, NeedVOPResponse)
+    assert len(sent) == 2
