@@ -2950,10 +2950,13 @@ def _add_backwards_compat_keys(record, currency):
 
     record["bank_reference"] = record.get("AccountServicerReference")
     record["currency"] = currency
-    record["date"] = datetime.strptime(record["ValueDate.Date"], "%Y-%m-%d").date()
+    # Pending entries may lack the booking date, the value date or both
+    def date(key):
+        return datetime.strptime(record[key], "%Y-%m-%d").date() if record.get(key) else None
+
+    record["date"] = date("ValueDate.Date") or date("BookingDate.Date")
     record["end_to_end_reference"] = record.get("EntryDetails.TransactionDetails.References.EndToEndIdentification")
-    record["entry_date"] = datetime.strptime(record["BookingDate.Date"], "%Y-%m-%d").date()
-    record["guessed_entry_date"] = datetime.strptime(record["BookingDate.Date"], "%Y-%m-%d").date()
+    record["entry_date"] = record["guessed_entry_date"] = date("BookingDate.Date") or record["date"]
     record["id"] = record.get("BankTransactionCode.Proprietary.Code", "").split("+")[0]
     record["purpose"] = record.get("EntryDetails.TransactionDetails.RemittanceInformation.Unstructured")
     record["purpose_code"] = record.get("BankTransactionCode.Domain.Family.SubFamilyCode")
