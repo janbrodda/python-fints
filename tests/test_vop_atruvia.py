@@ -76,6 +76,8 @@ def test_atruvia_single_transfer(mocker):
     mocker.patch.object(client, 'is_challenge_structured', return_value=False)
     mocker.patch('fints.client.NeedTANResponse._parse_tan_challenge')
     sleep = mocker.patch('fints.client.time.sleep')
+    # Left behind by any earlier fetch with touchdowns, e.g. of the standing orders
+    client._touchdown = None
 
     response = client._send_pay_with_possible_retry(dialog, HKCCS1(), client._continue_sepa_transfer)
 

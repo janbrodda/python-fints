@@ -1929,7 +1929,7 @@ class FinTS3PinTanClient(FinTS3Client):
         )
 
     @staticmethod
-    def _touchdown(response):
+    def _vop_touchdown(response):
         """Return the touchdown point (Aufsetzpunkt, 3040) of an answer"""
         for seg in response.find_segments(HIRMS2):
             for resp in seg.responses:
@@ -1941,7 +1941,7 @@ class FinTS3PinTanClient(FinTS3Client):
         """Poll the result of the Verification of Payee, which the bank has
         not checked yet: with the polling id, after the time the bank asks to
         wait. Return the HIVPP with the result."""
-        touchdown = self._touchdown(response)
+        touchdown = self._vop_touchdown(response)
         for __ in range(self.vop_max_polls):
             if not hivpp.polling_id:
                 break
@@ -1953,7 +1953,7 @@ class FinTS3PinTanClient(FinTS3Client):
             ))
             self._raise_if_order_rejected(response)
             hivpp = response.find_segment_first(HIVPP1) or hivpp
-            touchdown = self._touchdown(response) or touchdown
+            touchdown = self._vop_touchdown(response) or touchdown
             if not self._vop_pending(hivpp):
                 return hivpp
         raise FinTSClientError("The bank sent no result of the Verification of Payee in time.")
